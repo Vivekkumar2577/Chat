@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Global Room</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<style>
+:root{--bg:#e9efee;--panel:#fff;--ink:#14201f;--mute:#667a78;--line:#d7e1df;--acc:#0f766e;--accink:#fff;--mine:#d3efe8;--their:#fff;--chip:#eef4f3;--shadow:0 1px 2px rgba(0,0,0,.12);color-scheme:light}
+:root[data-theme=dark]{--bg:#0b1211;--panel:#131d1c;--ink:#e5eeed;--mute:#8aa09d;--line:#243332;--acc:#2dd4bf;--accink:#042f2b;--mine:#0f4a45;--their:#1c2a29;--chip:#1f2f2e;--shadow:0 1px 2px rgba(0,0,0,.5);color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,textarea:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#app{height:100%;max-width:880px;margin:0 auto;display:flex;flex-direction:column;background:var(--panel);box-shadow:0 0 0 1px var(--line);position:relative}
+header{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:var(--acc);color:var(--accink)}
+header h1{font-size:17px;margin:0;line-height:1.1}
+header small{display:block;opacity:.85;font-size:12px}
+.grow{flex:1;min-width:0}
+.pill{display:flex;align-items:center;gap:6px;font-size:12px;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.18)}
+:root[data-theme=dark] .pill{background:rgba(0,0,0,.18)}
+.dot{width:8px;height:8px;border-radius:50%;background:#9aa}
+.dot.online{background:#22c55e}.dot.demo{background:#f59e0b}.dot.reconnecting{background:#ef4444;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.3}}
+.ib{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:18px}
+.ib:hover{background:rgba(255,255,255,.2)}
+#me{display:flex;align-items:center;gap:6px;padding:3px 8px 3px 3px;border-radius:99px}
+#me:hover{background:rgba(255,255,255,.2)}
+#me span.nm{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none}
+#me .av{width:28px;height:28px;font-size:11px}
+#list{flex:1;overflow-y:auto;padding:12px 10px 8px;background:var(--bg);overscroll-behavior:contain}
+.empty{text-align:center;color:var(--mute);margin-top:30px}
+.msg{display:flex;gap:8px;margin:8px 0;align-items:flex-end;max-width:100%}
+.msg.mine{flex-direction:row-reverse}
+.bub{position:relative;background:var(--their);padding:6px 10px 5px;border-radius:14px 14px 14px 4px;max-width:min(78%,560px);box-shadow:var(--shadow)}
+.mine .bub{background:var(--mine);border-radius:14px 14px 4px 14px}
+.bub .n{font-size:12.5px;font-weight:700}
+.tx{white-space:pre-wrap;overflow-wrap:anywhere}
+.tx a{color:var(--acc);text-decoration:underline}
+.meta{font-size:11px;color:var(--mute);text-align:right;margin-top:1px}
+.rp{border-left:3px solid var(--acc);background:var(--chip);padding:3px 8px;border-radius:6px;margin:3px 0;font-size:13px;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rp b{display:block;font-size:12px;color:var(--acc)}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}
+.chip{background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:0 8px;font-size:13px}
+.chip.on{border-color:var(--acc);background:var(--mine)}
+.act{display:none;position:absolute;top:-18px;left:6px;gap:2px;background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:2px 4px;box-shadow:var(--shadow);z-index:3}
+.mine .act{left:auto;right:6px}
+#list{overflow-x:hidden}
+.msg:hover .act,.msg.sel .act{display:flex}
+.act button{width:30px;height:28px;border-radius:50%;font-size:15px}
+.act button:hover{background:var(--chip)}
+.msg.flash .bub{animation:fl 1.2s}
+@keyframes fl{0%{box-shadow:0 0 0 3px var(--acc)}}
+#jump{position:absolute;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));display:none;background:var(--acc);color:var(--accink);padding:7px 13px;border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.3);z-index:5;font-size:13px;font-weight:600}
+#typing{height:20px;padding:0 14px;font-size:12.5px;color:var(--mute);font-style:italic}
+#replybar{display:none;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--line);font-size:13px}
+#replybar div{flex:1;min-width:0;border-left:3px solid var(--acc);padding-left:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#composer{display:flex;align-items:flex-end;gap:6px;padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);background:var(--panel)}
+#composer .ib:hover{background:var(--chip)}
+#inp{flex:1;resize:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:20px;padding:9px 14px;font:inherit;max-height:120px;min-height:40px}
+#send{background:var(--acc);color:var(--accink);width:40px;height:40px;border-radius:50%;font-size:18px}
+#cnt{position:absolute;right:62px;bottom:calc(54px + env(safe-area-inset-bottom,0px));font-size:11px;color:var(--mute);display:none}
+#pk{display:none;position:absolute;left:10px;right:10px;bottom:calc(66px + env(safe-area-inset-bottom,0px));max-width:360px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;box-shadow:0 4px 18px rgba(0,0,0,.3);z-index:20;grid-template-columns:repeat(8,1fr);gap:2px}
+#pk button{font-size:22px;border-radius:8px;padding:3px 0}
+#pk button:hover{background:var(--chip)}
+#toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:#222;color:#fff;padding:7px 14px;border-radius:99px;font-size:13px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50}
+#toast.show{opacity:.95}
+.ov{position:absolute;inset:0;background:rgba(5,15,14,.6);display:none;place-items:center;z-index:40;padding:16px}
+.card{background:var(--panel);border-radius:16px;padding:20px;width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
+.card h2{margin:0;font-size:20px}.card p{margin:0;color:var(--mute);font-size:13.5px}
+.card input{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px 12px;font:inherit}
+.prow{display:flex;gap:10px;align-items:center}
+#sw{display:flex;gap:8px;flex-wrap:wrap}
+#sw button{width:28px;height:28px;border-radius:50%;border:3px solid transparent}
+#sw button.on{border-color:var(--ink)}
+.row{display:flex;gap:8px;justify-content:flex-end}
+.pri{background:var(--acc);color:var(--accink);padding:9px 16px;border-radius:10px;font-weight:600}
+.ghost{padding:9px 14px;border-radius:10px;border:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="grow"><h1>Global Room</h1><small id="count">0 online</small></div>
+    <div class="pill" title="Connection status"><span class="dot" id="dot"></span><span id="stat">Connecting</span></div>
+    <button class="ib" id="theme" aria-label="Toggle light or dark mode">☾</button>
+    <button id="me" aria-label="Change display name"><span class="av" id="meav"></span><span class="nm" id="menm"></span></button>
+  </header>
+  <div id="list" aria-live="polite"><div class="empty" id="empty">No messages yet. Say hi 👋</div></div>
+  <button id="jump">↓ Jump to latest</button>
+  <div id="typing"></div>
+  <div id="replybar"><div id="rptxt"></div><button class="ib" id="rpx" aria-label="Cancel reply">✕</button></div>
+  <div id="composer">
+    <button class="ib" id="emo" aria-label="Emoji">😊</button>
+    <textarea id="inp" rows="1" maxlength="500" placeholder="Message everyone" aria-label="Message"></textarea>
+    <button id="send" aria-label="Send">➤</button>
+  </div>
+  <span id="cnt"></span>
+  <div id="pk" role="dialog" aria-label="Emoji picker"></div>
+  <div id="toast" role="status"></div>
+  <div class="ov" id="ov">
+    <form class="card" id="pf">
+      <h2 id="pt">Join the chat</h2>
+      <p id="ps">Pick a name and color. No account needed.</p>
+      <div class="prow"><span class="av" id="pv" style="width:46px;height:46px;font-size:16px"></span><input id="pn" maxlength="20" autocomplete="off" placeholder="Display name" aria-label="Display name"></div>
+      <button type="button" class="ghost" id="rnd">🎲 Random name</button>
+      <div id="sw" aria-label="Avatar color"></div>
+      <div class="row"><button type="button" class="ghost" id="pc">Cancel</button><button class="pri" id="pok">Enter chat</button></div>
+    </form>
+  </div>
+</div>
+
+<script>
+/* ============ CONFIG: paste your free Firebase Realtime Database keys here ============
+   Leave databaseURL empty ("") to run in local Demo Mode (BroadcastChannel + localStorage). */
+const CONFIG = {
+  firebase: {
+    apiKey: "",
+    authDomain: "",
+    databaseURL: "",   // e.g. https://your-project-default-rtdb.firebaseio.com
+    projectId: "",
+    appId: ""
+  },
+  MAX_LEN: 500,        // max characters per message
+  COOLDOWN_MS: 1000,   // minimum time between sends
+  HISTORY: 200         // messages loaded on join
+};
+/* ======================================================================================= */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify = s => esc(s).replace(/\bhttps?:\/\/[^\s<]+/g, u => {
+  let t = ''; const m = u.match(/[.,!?;:)]+$/);
+  if (m && !/&(amp|lt|gt|quot|#39)$/.test(u)) { t = m[0]; u = u.slice(0, -t.length); }
+  return `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>${t}`;
+});
+const clean = s => String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+const COLORS = ['#0f766e','#c2410c','#7c3aed','#be185d','#1d4ed8','#4d7c0f','#b45309','#0e7490'];
+const safeColor = c => /^#[0-9a-f]{6}$/i.test(c) ? c : '#64748b';
+const ini = n => { const p = String(n).trim().split(/\s+/); return (p.length > 1 ? p[0][0] + p[1][0] : String(n).slice(0, 2)).toUpperCase(); };
+const ADJ = ['Swift','Cosmic','Happy','Sneaky','Brave','Chill','Fuzzy','Lucky','Mellow','Zesty','Witty','Sunny'];
+const ANI = ['Fox','Panda','Otter','Falcon','Koala','Tiger','Llama','Gecko','Owl','Whale','Yak','Lynx'];
+const rndName = () => ADJ[Math.random()*ADJ.length|0] + ' ' + ANI[Math.random()*ANI.length|0];
+const rid = () => Math.random().toString(36).slice(2, 10);
+const EMOJI = '😀 😂 🥹 😍 😎 🤔 😢 😡 👍 👎 👏 🙏 🔥 ❤️ 🎉 💯 ✅ ❌ 👀 🚀 😅 🤝 💪 🙌 😴 🤯 🥳 😬 ☕ 🍕 🎶 🌈'.split(' ');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+let user = null;
+try { user = JSON.parse(localStorage.getItem('gc_user')); } catch {}
+if (!user || !user.id) user = null;
+const tab = rid();
+let store, started = false, ready = false, replyTo = null, lastSent = 0, typingOn = false, typingTimer, unread = 0, pickTarget = null, typers = [];
+const msgs = new Map(), els = new Map();
+const list = $('#list'), inp = $('#inp');
+
+/* ---------- theme ---------- */
+function setTheme(t) { document.documentElement.dataset.theme = t; $('#theme').textContent = t === 'dark' ? '☀' : '☾'; try { localStorage.setItem('gc_theme', t); } catch {} }
+setTheme(localStorage.getItem('gc_theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('#theme').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+
+/* ---------- toast ---------- */
+let tt; function toast(s, ms = 1800) { const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), ms); }
+
+/* ---------- storage backends ---------- */
+const H = {
+  msg: m => upsert(m),
+  presence: l => { const n = new Set(l.map(p => p.u)).size; $('#count').textContent = n + ' online'; },
+  typing: l => { typers = l; renderTyping(); },
+  status: s => {
+    const label = { online: 'Online', demo: 'Demo Mode', reconnecting: 'Reconnecting…' }[s];
+    $('#dot').className = 'dot ' + s; $('#stat').textContent = label;
+  }
+};
+
+function demo(h) {
+  const bc = new BroadcastChannel('global-chat-demo'), KEY = 'gc_demo_msgs';
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+  const save = a => { try { localStorage.setItem(KEY, JSON.stringify(a.slice(-CONFIG.HISTORY))); } catch {} };
+  const peers = new Map(), typ = new Map(); let me = null;
+  const pubP = () => { const n = Date.now(); for (const [k, v] of peers) if (n - v.s > 7000) peers.delete(k); h.presence([...peers.values()]); };
+  const pubT = () => { const n = Date.now(); for (const [k, v] of typ) if (n - v.s > 5000) typ.delete(k); h.typing([...typ.values()]); };
+  const hi = () => { if (!me) return; peers.set(tab, { ...me, s: Date.now() }); bc.postMessage({ k: 'hi', p: me }); pubP(); };
+  bc.onmessage = e => {
+    const d = e.data;
+    if (d.k === 'msg') h.msg(d.m);
+    else if (d.k === 'hi') { peers.set(d.p.tab, { ...d.p, s: Date.now() }); pubP(); }
+    else if (d.k === 'bye') { peers.delete(d.tab); typ.delete(d.tab); pubP(); pubT(); }
+    else if (d.k === 'typ') { d.on ? typ.set(d.p.tab, { ...d.p, s: Date.now() }) : typ.delete(d.p.tab); pubT(); }
+  };
+  return {
+    start() {
+      load().forEach(h.msg); h.status('demo');
+      setInterval(() => { hi(); pubT(); }, 2500);
+      addEventListener('pagehide', () => bc.postMessage({ k: 'bye', tab }));
+    },
+    send(m) { const a = load(); a.push(m); save(a); h.msg(m); bc.postMessage({ k: 'msg', m }); },
+    react(id, e, on) {
+      const a = load(), m = a.find(x => x.id === id); if (!m) return;
+      m.re = m.re || {}; const r = m.re[e] = m.re[e] || {};
+      on ? r[user.id] = 1 : delete r[user.id];
+      if (!Object.keys(r).length) delete m.re[e];
+      save(a); h.msg(m); bc.postMessage({ k: 'msg', m });
+    },
+    presence(p) { me = p; hi(); },
+    typing(on) { if (me) bc.postMessage({ k: 'typ', on, p: me }); }
+  };
+}
+
+async function firebase(h) {
+  const B = 'https://www.gstatic.com/firebasejs/10.12.4/';
+  const [A, D] = await Promise.all([import(B + 'firebase-app.js'), import(B + 'firebase-database.js')]);
+  const db = D.getDatabase(A.initializeApp(CONFIG.firebase));
+  const R = p => D.ref(db, p);
+  let me = null, conn = false, tv = [];
+  const setP = () => { const r = R('presence/' + tab); D.onDisconnect(r).remove(); D.set(r, me); };
+  return {
+    start() {
+      D.onValue(R('.info/connected'), s => { conn = s.val() === true; h.status(conn ? 'online' : 'reconnecting'); if (conn && me) setP(); });
+      D.onChildAdded(D.query(R('messages'), D.limitToLast(CONFIG.HISTORY)), s => h.msg({ ...s.val(), id: s.key }));
+      D.onChildChanged(R('messages'), s => h.msg({ ...s.val(), id: s.key }));
+      D.onValue(R('presence'), s => h.presence(Object.values(s.val() || {})));
+      D.onValue(R('typing'), s => { tv = Object.values(s.val() || {}); h.typing(tv.filter(x => Date.now() - x.s < 5000)); });
+      setInterval(() => h.typing(tv.filter(x => Date.now() - x.s < 5000)), 2000);
+      h.status('reconnecting');
+    },
+    send(m) { const { id, ...rest } = m; D.set(R('messages/' + id), rest); },
+    react(id, e, on) { D.set(R(`messages/${id}/re/${e}/${user.id}`), on ? true : null); },
+    presence(p) { me = p; if (conn) setP(); },
+    typing(on) {
+      const r = R('typing/' + tab);
+      if (on) { D.onDisconnect(r).remove(); D.set(r, { ...me, s: Date.now() }); } else D.remove(r);
+    }
+  };
+}
+
+/* ---------- rendering ---------- */
+function upsert(m) {
+  if (!m || !m.id || typeof m.x !== 'string') return;
+  msgs.set(m.id, m);
+  const mine = m.u === user.id;
+  let el = els.get(m.id); const isNew = !el;
+  if (isNew) { el = document.createElement('div'); el.dataset.id = m.id; els.set(m.id, el); }
+  const col = safeColor(m.c), name = clean(m.n || 'Guest');
+  const rx = Object.entries(m.re || {}).map(([e, us]) =>
+    `<button class="chip${us[user.id] ? ' on' : ''}" data-a="rx" data-e="${esc(e)}" aria-label="React ${esc(e)}">${esc(e)} ${Object.keys(us).length}</button>`).join('');
+  const rp = m.rp ? `<div class="rp" data-a="goto" data-g="${esc(m.rp.id || '')}"><b>${esc(m.rp.n)}</b>${esc(m.rp.x)}</div>` : '';
+  const time = new Date(Number(m.t) || 0).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  el.className = 'msg' + (mine ? ' mine' : '') + (el.classList.contains('sel') ? ' sel' : '');
+  el.innerHTML =
+    `<div class="av" style="background:${col}">${esc(ini(name))}</div>
+     <div class="bub">
+       <div class="act"><button data-a="rx" data-e="👍" aria-label="React thumbs up">👍</button><button data-a="rx" data-e="❤️" aria-label="React heart">❤️</button><button data-a="rx" data-e="😂" aria-label="React laugh">😂</button><button data-a="more" aria-label="More reactions">➕</button><button data-a="reply" aria-label="Reply">↩</button><button data-a="copy" aria-label="Copy message">⧉</button></div>
+       ${mine ? '' : `<div class="n" style="color:${col}">${esc(name)}</div>`}${rp}
+       <div class="tx">${linkify(m.x.slice(0, CONFIG.MAX_LEN))}</div>
+       ${rx ? `<div class="rx">${rx}</div>` : ''}
+       <div class="meta">${esc(time)}</div>
+     </div>`;
+  if (isNew) {
+    $('#empty')?.remove();
+    const near = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+    list.appendChild(el);
+    if (near || mine || !ready) list.scrollTo({ top: list.scrollHeight, behavior: ready && !reduce ? 'smooth' : 'auto' });
+    else { unread++; showJump(); }
+  }
+}
+function showJump() { $('#jump').style.display = 'block'; $('#jump').textContent = unread ? `↓ ${unread} new` : '↓ Jump to latest'; }
+list.addEventListener('scroll', () => {
+  const near = list.scrollHeight - list.scrollTop - list.clientHeight < 120;
+  if (near) { unread = 0; $('#jump').style.display = 'none'; } else showJump();
+});
+$('#jump').onclick = () => list.scrollTo({ top: list.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+
+function renderTyping() {
+  const seen = new Map(); typers.forEach(t => { if (t.u !== user.id) seen.set(t.u, clean(t.n)); });
+  const n = [...seen.values()];
+  $('#typing').textContent = !n.length ? '' : n.length === 1 ? `${n[0]} is typing…` : n.length === 2 ? `${n[0]} and ${n[1]} are typing…` : 'Several people are typing…';
+}
+
+/* ---------- message actions ---------- */
+list.addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const el = e.target.closest('.msg'); if (!el) return;
+  const id = el.dataset.id, m = msgs.get(id), b = e.target.closest('[data-a]');
+  if (!b) {
+    document.querySelectorAll('.msg.sel').forEach(x => x !== el && x.classList.remove('sel'));
+    el.classList.toggle('sel'); return;
+  }
+  const a = b.dataset.a;
+  if (a === 'rx') { const em = b.dataset.e; store.react(id, em, !(m.re && m.re[em] && m.re[em][user.id])); }
+  else if (a === 'more') { openPicker(id); return; }
+  else if (a === 'reply') { setReply(m); inp.focus(); }
+  else if (a === 'copy') { navigator.clipboard.writeText(m.x).then(() => toast('Copied'), () => toast('Copy failed')); }
+  else if (a === 'goto') {
+    const t = els.get(b.dataset.g);
+    if (t) { t.scrollIntoView({ block: 'center', behavior: reduce ? 'auto' : 'smooth' }); t.classList.add('flash'); setTimeout(() => t.classList.remove('flash'), 1300); }
+    return;
+  }
+  el.classList.remove('sel');
+});
+function setReply(m) { replyTo = { id: m.id, n: clean(m.n), x: m.x.slice(0, 80) }; $('#rptxt').innerHTML = `<b>${esc(replyTo.n)}</b>: ${esc(replyTo.x)}`; $('#replybar').style.display = 'flex'; }
+function clearReply() { replyTo = null; $('#replybar').style.display = 'none'; }
+$('#rpx').onclick = clearReply;
+
+/* ---------- emoji picker ---------- */
+const pk = $('#pk');
+pk.innerHTML = EMOJI.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('');
+function openPicker(target) { pickTarget = target; pk.style.display = 'grid'; }
+function closePicker() { pk.style.display = 'none'; pickTarget = null; }
+$('#emo').onclick = e => { e.stopPropagation(); pk.style.display === 'grid' ? closePicker() : openPicker(null); };
+pk.onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const em = b.dataset.e;
+  if (pickTarget) { const m = msgs.get(pickTarget); store.react(pickTarget, em, !(m.re && m.re[em] && m.re[em][user.id])); closePicker(); }
+  else { const s = inp.selectionStart, v = inp.value; if (v.length + em.length <= CONFIG.MAX_LEN) { inp.value = v.slice(0, s) + em + v.slice(inp.selectionEnd); inp.selectionStart = inp.selectionEnd = s + em.length; } inp.focus(); onInput(); }
+};
+document.addEventListener('click', e => { if (!pk.contains(e.target) && !e.target.closest('[data-a=more]')) closePicker(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closePicker(); if (user) hideProfile(); } });
+
+/* ---------- composer ---------- */
+function grow() { inp.style.height = 'auto'; inp.style.height = Math.min(inp.scrollHeight, 120) + 'px'; }
+function typingSet(on) { if (on === typingOn) return; typingOn = on; store && store.typing(on); }
+function onInput() {
+  grow();
+  const c = $('#cnt'), n = inp.value.length;
+  c.style.display = n > CONFIG.MAX_LEN - 100 ? 'block' : 'none'; c.textContent = n + '/' + CONFIG.MAX_LEN;
+  if (inp.value.trim()) { typingSet(true); clearTimeout(typingTimer); typingTimer = setTimeout(() => typingSet(false), 3000); } else typingSet(false);
+}
+inp.addEventListener('input', onInput);
+inp.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+$('#send').onclick = send;
+function send() {
+  const x = clean(inp.value).trim(); if (!x || !store) return;
+  if (x.length > CONFIG.MAX_LEN) { toast(`Messages can be up to ${CONFIG.MAX_LEN} characters`); return; }
+  const now = Date.now();
+  if (now - lastSent < CONFIG.COOLDOWN_MS) { toast('Slow down a little'); return; }
+  lastSent = now;
+  const m = { id: now.toString(36) + rid().slice(0, 4), u: user.id, n: user.name, c: user.color, x, t: now };
+  if (replyTo) m.rp = { id: replyTo.id, n: replyTo.n, x: replyTo.x };
+  store.send(m);
+  inp.value = ''; clearReply(); onInput(); typingSet(false); clearTimeout(typingTimer);
+}
+
+/* ---------- profile (join + change name) ---------- */
+let draftColor = COLORS[0];
+const sw = $('#sw');
+sw.innerHTML = COLORS.map(c => `<button type="button" data-c="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+function paintPreview() {
+  const n = $('#pn').value.trim() || '?';
+  $('#pv').style.background = draftColor; $('#pv').textContent = ini(n);
+  sw.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === draftColor));
+}
+sw.onclick = e => { const b = e.target.closest('button'); if (b) { draftColor = b.dataset.c; paintPreview(); } };
+$('#pn').addEventListener('input', paintPreview);
+$('#rnd').onclick = () => { $('#pn').value = rndName(); draftColor = COLORS[Math.random() * COLORS.length | 0]; paintPreview(); };
+function showProfile(first) {
+  $('#pt').textContent = first ? 'Join the chat' : 'Change your name';
+  $('#pok').textContent = first ? 'Enter chat' : 'Save';
+  $('#pc').style.display = first ? 'none' : '';
+  $('#pn').value = user ? user.name : rndName();
+  draftColor = user ? user.color : COLORS[Math.random() * COLORS.length | 0];
+  paintPreview(); $('#ov').style.display = 'grid'; $('#pn').focus(); $('#pn').select();
+}
+function hideProfile() { if (user) $('#ov').style.display = 'none'; }
+$('#pc').onclick = hideProfile;
+$('#me').onclick = () => showProfile(false);
+function paintMe() { $('#meav').style.background = user.color; $('#meav').textContent = ini(user.name); $('#menm').textContent = user.name; }
+$('#pf').onsubmit = e => {
+  e.preventDefault();
+  const name = clean($('#pn').value).replace(/[<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 20);
+  if (name.length < 2) { toast('Pick a name with at least 2 characters'); return; }
+  user = { id: user ? user.id : rid() + rid(), name, color: draftColor };
+  try { localStorage.setItem('gc_user', JSON.stringify(user)); } catch {}
+  $('#ov').style.display = 'none'; paintMe();
+  if (!started) start(); else store.presence(me());
+};
+
+/* ---------- boot ---------- */
+const me = () => ({ tab, u: user.id, n: user.name });
+async function start() {
+  started = true;
+  let s = null;
+  if (CONFIG.firebase.databaseURL) {
+    try { s = await firebase(H); } catch (err) { console.error(err); toast('Backend unavailable. Using Demo Mode.'); }
+  }
+  store = s || demo(H);
+  store.start(); store.presence(me());
+  if (!s && !/^https?:$/.test(location.protocol)) toast('Tabs cannot sync from a local file. Host the page or add Firebase keys.', 7000);
+  setTimeout(() => { ready = true; }, 900);
+  addEventListener('pagehide', () => { try { store.typing(false); } catch {} });
+}
+if (user) { paintMe(); start(); } else showProfile(true);
+</script>
+</body>
+</html>
